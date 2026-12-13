@@ -183,6 +183,14 @@ coursework:
     term: Spring 2024
     topics: OLS, Gauss-Markov Theorem, asymptotic inference, sandwich covariance, FWL, model misspecification, regularization, WLS, GLMs, quantile regression, and survival analysis
     notes_url: https://arxiv.org/pdf/2401.00649
+  - code: ECON 101B
+    short_name: Macroeconomics
+    full_name: Macroeconomics (Math-Intensive)
+    institution: University of California, Berkeley
+    school_key: berkeley
+    icon: /assets/icons/uc_berkeley.png
+    term: Spring 2024
+    topics: Economic growth and GDP, business cycles, labor and employment, inflation, fiscal and monetary policy
   - code: EECS 127
     short_name: Optimization Models
     full_name: Optimization Models for Engineering
@@ -226,6 +234,14 @@ coursework:
     icon: /assets/icons/uc_berkeley.png
     term: Spring 2023
     topics: Regression analysis, economic statistics, RCTs, instrumental variables, difference-in-differences, regression discontinuity design, errors, and confounding
+  - code: ECON 175
+    short_name: Economic Demography
+    full_name: Economic Demography
+    institution: University of California, Berkeley
+    school_key: berkeley
+    icon: /assets/icons/uc_berkeley.png
+    term: Spring 2023
+    topics: Growth models, immigration, aging populations, pension systems, industrialization, fertility, household formation, China's one-child policy, simulations in R
   - code: DATA 100
     short_name: Advanced Data Science
     full_name: Principles and Techniques of Data Science
@@ -235,6 +251,14 @@ coursework:
     term: Fall 2022
     topics: Data science ecosystem with pandas, numpy, matplotlib, and sklearn, data cleaning and EDA, introductory ML with regression, classification, PCA, clustering, and SQL
     notes_url: https://ds100.org/fa22/
+  - code: ECON 100A
+    short_name: Microeconomics
+    full_name: Microeconomics
+    institution: University of California, Berkeley
+    school_key: berkeley
+    icon: /assets/icons/uc_berkeley.png
+    term: Fall 2022
+    topics: Utility functions, constrained optimization, consumer and producer theory, general equilibrium, monopoly, externalities, information asymmetry, game theory, welfare theorems
   - code: DATA 140
     short_name: Probability
     full_name: Probability for Data Science
