@@ -7,7 +7,7 @@ categories: jekyll update
 ---
 
 **Table of contents:**
-[Part 1: OLS Geometry](#part-1-ols-geometry) | [Part 2: Interpreting OLS Coefficients](#part-2-interpreting-ols-coefficients) | [Part 3: Controls, Residualization (FWL), and Omitted Variable Bias](#part-3-controls-residualization-fwl-and-omitted-variable-bias) | [Part 4: Inference for OLS](#part-4-inference-for-ols) | [Part 5: Model Checking, Misspecification, and Prediction](#part-5-model-checking-misspecification-and-prediction) | [Part 6: Extensions - WLS, GLMs, DML](#part-6-extensions---wls-glms-dml) | [Resources](#resources)
+[Part 1: OLS Geometry](#part-1-ols-geometry) | [Part 2: Interpreting OLS Coefficients](#part-2-interpreting-ols-coefficients) | [Part 3: Regression Adjustment, Residualization (FWL), and Omitted Variable Bias](#part-3-regression-adjustment-residualization-fwl-and-omitted-variable-bias) | [Part 4: Inference for OLS](#part-4-inference-for-ols) | [Part 5: Model Checking, Misspecification, and Prediction](#part-5-model-checking-misspecification-and-prediction) | [Part 6: Extensions - WLS, GLMs, DML](#part-6-extensions---wls-glms-dml) | [Resources](#resources)
 
 
 In my <a href="https://arnavg.github.io/jekyll/update/2026/06/04/causal-inference-primer.html">previous post</a>, I covered the basics of causal inference, mainly to introduce the mental model of how to think about causality via counterfactuals.
@@ -567,7 +567,7 @@ X
 \in \mathbb{R}^{n \times p}
 $$
 
-is our design matrix, with $$n$$ rows and $$p$$ columns. The first column is a column of ones for the intercept, and the remaining $$p-1$$ columns contain the observed values of our regressors.
+is our design matrix, with $$n$$ rows and 1 column of ones ("$$\mathbf{1}_n$$") for the intercept a remaining $$p-1$$ columns containing the observed values of our regressors, for $$p$$ columns in total.
 
 Finally,
 
@@ -585,16 +585,13 @@ $$
 
 is the vector of $$p$$ coefficients we are trying to estimate: one intercept parameter and $$p-1$$ slope parameters.
 
-We will once again assume that we have an overdetermined system, i.e. $$n > p$$. Each column of the design matrix $$X$$ is a vector in $$\mathbb{R}^n$$, and the set of all linear combinations of these columns forms the **column space** of $$X$$, denoted $$\operatorname{Col}(X)$$ or $$\operatorname{Im}(X)$$.
+We will once again assume that we have an overdetermined system, i.e. $$n > p$$. One way to view the columns of our design matrix $$X$$ is that each one is a vector $$\vec{x}_j \in \mathbb{R}^n$$, so the *column space* (or *image*) of $$X$$ (denoted $$\operatorname{Col}(X)$$ or $$\operatorname{Im}(X)$$) is the set of all linear combinations formed by the columns $$\vec{x}_j$$.
 
 $$
-\operatorname{Col}(X)
-=
-\{X\boldsymbol{\beta}: \boldsymbol{\beta}\in\mathbb{R}^p\}
-\subseteq \mathbb{R}^n.
+\operatorname{Col}(X) = \{X\boldsymbol{\beta}: \boldsymbol{\beta}\in\mathbb{R}^p\} \subseteq \mathbb{R}^n.
 $$
 
-In other words, as we vary the coefficient vector $$\boldsymbol{\beta}$$, the fitted values $$X\boldsymbol{\beta}$$ can only move around inside the column space of $$X$$. But our observed outcome vector $$\boldsymbol{y}$$ also lives in $$\mathbb{R}^n$$, and in an overdetermined system it will generally not lie exactly inside $$\operatorname{Col}(X)$$. When that happens, there is no coefficient vector $$\boldsymbol{\beta}$$ such that
+From this construction, it follows that the fitted values $$X\boldsymbol{\beta}$$ must lie inside the column space of $$X$$ as the coefficient vector $$\boldsymbol{\beta}$$ varies. But because our observed outcome vector $$\boldsymbol{y}$$ also lives in $$\mathbb{R}^n$$, it will generally not lie exactly inside $$\operatorname{Col}(X)$$ due to having an overdetermined system of equations. As such, there is no coefficient vector $$\boldsymbol{\beta}$$ such that
 
 $$
 \boldsymbol{y} = X\boldsymbol{\beta}.
@@ -710,7 +707,9 @@ while these are not:
 - $$Y = e^{\hat{\alpha}^2} + \tanh(\hat{\beta} + \hat{\alpha}^2 \log \hat{\gamma}) X$$
 
 
-One important detail that I won't cover in detail but would at least like to mention: computationally speaking, calculating the OLS coefficients is not a trivial problem. The closed-form solution requires the matrix inverse $$(X^\top X)^{-1}$$, but this is usually better understood as a conceptual formula than as a literal computational recipe. If $$X \in \mathbb{R}^{n \times p}$$, then $$X^\top X$$ is a $$p \times p$$ matrix, so the standard Gauss-Jordan elimination procedure we're taught in linear algebra has a time complexity of roughly $$O(p^3)$$ for the inversion step, after spending about $$O(np^2)$$ operations to form $$X^\top X$$. There have been faster optimizations of this such as the <a href="https://en.wikipedia.org/wiki/Strassen_algorithm">Strassen algorithm</a>, which can do matrix multiplication/inversion in roughly $$O(p^{\log_2 7})$$ time, but in practice, numerical solvers usually avoid explicitly forming and inverting $$X^\top X$$ because it can be numerically unstable. R's `lm` function, for example, uses the <a href="https://thomvolker.github.io/blog/2506_regression/#:~:text=Solving%20the%20normal%20equations%20through%20a%20QR%20decomposition">QR decomposition</a> to solve the least-squares problem (SVD and Cholesky decompositions work similarly ... highly recommend reading the linked blogpost, might do my own in the future). For single point/rank-one updates, least-squares can be done recursively via the <a href="https://patrickyin.me/undergrad_notes/img/Woodbury.pdf">Sherman-Morrison formula</a> or the more general Woodbury identity, reducing updates to roughly $$O(p^2)$$ per new observation rather than requiring a full refit. In principle, <a href="https://en.wikipedia.org/wiki/Gradient_descent">gradient descent</a> can also be used for <a href="http://ibm.com/think/topics/gradient-descent">iterative minimization</a> of the least-squares objective directly, though for classical low- or moderate-dimensional OLS, direct linear algebra solvers are usually preferred.
+One important detail that I won't cover extensively but would at least like to mention: computationally speaking, calculating the OLS coefficients is not a trivial problem. The closed-form solution requires computing the matrix inverse $$(X^\top X)^{-1}$$, which is *extremely* expensive, sometimes prohibitively expensive, to calculate using standard Gauss-Jordan elimination. If $$X \in \mathbb{R}^{n \times p}$$, then $$X^\top X$$ is a $$p \times p$$ matrix  (roughly $$O(np^2)$$ operations) and then the inversion step on top of that gives the entire procedure a time complexity of roughly $$O(np^2 + p^3)$$.
+
+There have been faster optimizations of this such as the <a href="https://en.wikipedia.org/wiki/Strassen_algorithm">Strassen algorithm</a>, which can do matrix multiplication/inversion in roughly $$O(p^{\log_2 7})$$ time, but in practice, numerical solvers usually avoid explicitly forming and inverting $$X^\top X$$ because it can be numerically unstable. R's `lm` function, for example, uses the <a href="https://thomvolker.github.io/blog/2506_regression/#:~:text=Solving%20the%20normal%20equations%20through%20a%20QR%20decomposition">QR decomposition</a> to solve the least-squares problem (SVD decompositions work similarly ... highly recommend reading the linked blogpost, which also covers Cholesky decompositions, might do my own in the future). For single point/rank-one updates, least-squares can be done recursively via the <a href="https://patrickyin.me/undergrad_notes/img/Woodbury.pdf">Sherman-Morrison formula</a>, reducing updates to roughly $$O(p^2)$$ per new observation rather than requiring a full refit. In principle, <a href="https://en.wikipedia.org/wiki/Gradient_descent">gradient descent</a> can also be used for <a href="http://ibm.com/think/topics/gradient-descent">iterative minimization</a> of the least-squares objective directly, though as far as I know no famous solver actually uses gradient descent, save for explicitly calling `SGDRegressor` in sklearn. (UPDATE: <a href="https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/README.md">OpenAI has proven</a> that the asymptotic cost of matrix multiplication exponent scales exactly as $$O(p^{9/4})$$. In other news math is dead and we are all doomed.)
 
 ## Part 2: Interpreting OLS Coefficients
 
@@ -1007,23 +1006,23 @@ So the intercept is the mean outcome for the reference group, where $$D_i = 0$$
 
 While satisfactory in a mathematical sense, this explanation is not particularly intuitive. For that, we can use the geometric interpretation of orthogonal projection.
 
-A useful way to build intuition is to start with a tiny binary-regressor example. Suppose we have one point at $$x=0$$ and one point at $$x=1$$. Then the system is exactly determined, and the fitted line passes through both points. But now suppose we add a third point at $$x=1$$. Here, the system becomes overdetermined, as there is no single line that can pass through all three points exactly.
+A useful way to build intuition is starting with a simple binary regressor example. Suppose we have one point at $$x=0$$ and one point at $$x=1$$; this is a determined system, and the fitted line passes through both points (as lines tend to do). But now suppose we add a third point at $$x=1$$. Here, the system becomes overdetermined, as there is no single line that can pass through all three points exactly.
 
 So what should the line of best fit do? Intuitively, it should still pass through the point at $$x=0$$, but at $$x=1$$ it should ideally try to find the "middle" of the two observed points. If we add a fourth point at $$x=0$$ as well, the same logic applies on both sides: the line of best fit should pass through the average of the points at $$x=0$$ and the average of the points at $$x=1$$.
 
 <img src="/assets/article_images/2026-06-08-images/binary_indicator_means_side_by_side.png" alt="Side-by-side illustration showing that with a binary regressor, OLS fits a line through the group means at x equals 0 and x equals 1">
 
-In OLS with a binary regressor, since the only possible $$x$$-values are $$0$$ and $$1$$, the fitted line is completely determined by its fitted height at $$x=0$$ and its fitted height at $$x=1$$. OLS chooses those two heights to minimize squared error, and the squared-error minimizer for a stack of points is just the mean of that stack.
+We can generalize this idea to OLS with a binary regressor; since the only possible $$x$$-values are $$0$$ and $$1$$, the squared-error minimizer for data points "stacked" on top of $$0$$ and $$1$$ should just be the means of each stack.
 
-Now we can formalize this geometric intuition by translating it into the projection language from earlier. If we think of orthogonal projection as the “shadow” of $$\boldsymbol{y}$$, then in the binary-regressor case that shadow is forced to live in the space of lines determined by one fitted value at $$x=0$$ and one fitted value at $$x=1$$.
+Now we can formalize this geometric intuition by translating it into the projection language from earlier. If we think of orthogonal projection as the "shadow" of $$\boldsymbol{y}$$, then in the binary regressor case that shadow is forced to live in the space of lines determined by one fitted value at $$x=0$$ and one fitted value at $$x=1$$.
 
-Recall that in OLS, our fitted values are the projection of the observed outcome vector $$\boldsymbol{y}$$ onto the column space of the design matrix $$X$$. In the binary-treatment regression, our design matrix has two columns: an intercept column of $$1$$s and a treatment indicator column $$D_i \in \{0,1\}$$. So the column space is the set of all linear combinations of these two columns:
+Recall that in OLS, our fitted values are the the result of projecting the outcomes $$\boldsymbol{y}$$ onto the column space of the design matrix $$X$$. In the binary treatment regression, the column space is the set of all linear combinations of a column of $$1$$s (give it some weight $$\alpha $$ ) and an indicator column containing all $$1$$s and $$0$$s (give it some weight $$\tau $$), i.e.
 
 $$X\boldsymbol{\beta} = \alpha \cdot \boldsymbol{1} + \tau \cdot \boldsymbol{D}$$
 
-Because $$D_i$$ can only take on the values $$0$$ and $$1$$, any fitted value vector $$X\boldsymbol{\beta}$$ must be constant within each treatment group. For control units, where $$D_i = 0$$, the fitted value is $$\hat{y}_i = \alpha$$, while for treated units, where $$D_i = 1$$, the fitted value is $$\hat{y}_i = \alpha + \tau$$.
+Because $$D_i$$ can only take on the values $$0$$ and $$1$$, any fitted value vector $$X\boldsymbol{\beta}$$ must be constant within each treatment group. For control units, where $$D_i = 0$$, that part of the estimated equation "zeroes out" giving us the fitted value of $$\hat{y}_i = \alpha$$, while for treated units, where $$D_i = 1$$, that part of the estimated equation is retained and the fitted value is $$\hat{y}_i = \alpha + \tau$$.
 
-Importantly, the column space of $$X$$ is not the space of arbitrary outcome vectors. It is the space of vectors that assign one constant fitted value to all control units and another constant fitted value to all treated units. For example, if we had two control units and three treated units, every vector in $$\operatorname{Col}(X)$$ would have the form
+If instead we had two control units and three treated units, every vector in $$\operatorname{Col}(X)$$ would have the form
 
 $$
 X
@@ -1041,7 +1040,7 @@ X
 \end{pmatrix}
 $$
 
-and OLS would recover the fitted-value vector $$\hat{\boldsymbol{y}}$$ of this form closest to the observed outcome vector $$\boldsymbol{y}$$, which is done by replacing each observation with its group mean.
+and OLS would recover the fitted-value vector $$\hat{\boldsymbol{y}}$$ closest to the observed outcome vector $$\boldsymbol{y}$$ by replacing each observation with its group mean.
 
 For the control group, OLS must choose a single fitted value $$a$$ for all units with $$D_i = 0$$. That means it solves
 
@@ -1076,9 +1075,9 @@ Here's a visualization to illustrate this idea. The points are the observed outc
 
 <img src="/assets/article_images/2026-06-08-images/binary_treatment_group_means.png" alt="OLS with a binary treatment indicator fits the mean outcome for each group">
 
-Another way to see this is to look directly at the projection matrix $$H = X(X^\top X)^{-1}X^\top$$. For this binary-treatment regression, the projection matrix has a block structure:
-1. Within the control group, it averages the control outcomes
-2. Within the treatment group, it averages the treatment outcomes
+Another way to see this is to look directly at the projection matrix $$H = X(X^\top X)^{-1}X^\top$$, which has a block structure:
+1. Within the control group, it averages the control outcomes (i.e., observed outcomes corresponding to control units get mapped to the control mean $$\bar{y}_0$$)
+2. Within the treatment group, it averages the treatment outcomes (i.e., observed outcomes corresponding to treatment units get mapped to the treatment mean $$\bar{y}_0$$)
 3. Across groups, the weights are zero
 
 <img src="/assets/article_images/2026-06-08-images/binary_treatment_projection_matrix.png" alt="Projection matrix for a binary treatment regression showing block averaging within treatment and control groups">
@@ -1086,36 +1085,19 @@ Another way to see this is to look directly at the projection matrix $$H = X(X^\
 This means that when the projection matrix is applied to the observed outcome vector $$\boldsymbol{y}$$, it effectively replaces each observed outcome with the average outcome of the group it belongs to. Control units get mapped to the control-group mean $$\bar{y}_0$$, treated units get mapped to the treatment-group mean $$\bar{y}_1$$, and the fitted value vector becomes
 
 $$
-H\boldsymbol{y}
-=
-\hat{\boldsymbol{y}}
-=
-\begin{pmatrix}
-\bar{y}_0 \\
-\vdots \\
-\bar{y}_0 \\
-\bar{y}_1 \\
-\vdots \\
-\bar{y}_1
-\end{pmatrix}.
+H\boldsymbol{y} = \hat{\boldsymbol{y}} = \begin{pmatrix} \bar{y}_0 \\ \vdots \\ \bar{y}_0 \\ \bar{y}_1 \\ \vdots \\ \bar{y}_1 \end{pmatrix}.
 $$
 
-The fitted value vector $$\hat{\boldsymbol{y}} = H\boldsymbol{y}$$ is the closest vector to $$\boldsymbol{y}$$ inside the column space of $$X$$. In the binary-treatment case, that column space consists of vectors that are constant within each group. Therefore, projecting onto that space replaces each observed outcome with its group mean. The residuals are then the within-group deviations from those means:
+In the binary-treatment case, that column space consists of vectors that are constant within each group. Therefore, projecting onto that space replaces each observed outcome with its group mean. The residuals are then the within-group deviations from those means:
 
 $$
-\hat{\varepsilon}_i
-=
-y_i - \bar{y}_0
-\quad \text{if } D_i=0,
+\hat{\varepsilon}_i = y_i - \bar{y}_0 \quad \text{if } D_i=0,
 $$
 
 and
 
 $$
-\hat{\varepsilon}_i
-=
-y_i - \bar{y}_1
-\quad \text{if } D_i=1
+\hat{\varepsilon}_i = y_i - \bar{y}_1 \quad \text{if } D_i=1
 $$
 
 This is why in a completely randomized experiment, we regress the outcome on the treatment assignment dummy to estimate the ATE; while OLS on a binary indicator will always recover the difference-in-means between the two groups as the coefficient, it's not a given that this coefficient represents anything causal. As shown in the LaLone example in my previous post, causal claims require either randomization in the experimental design, or in the case of observational data, require ignorability/unconfoundedness.
@@ -1149,15 +1131,12 @@ $$
 
 Now define the design matrix $$ X = \begin{pmatrix} 1 & 1 \\ \vdots & \vdots \\ 1 & 1 \\ 1 & 0 \\ \vdots & \vdots \\ 1 & 0 \end{pmatrix}, \qquad \boldsymbol{\beta} = \begin{pmatrix} \beta_0 \\ \beta_1 \end{pmatrix}$$
 
-The first $$m$$ rows correspond to the $$z$$ group, and the last $$n$$ rows correspond to the $$w$$ group. Under this parameterization, the fitted value for the $$w$$ group is $$\beta_0$$, while the fitted value for the $$z$$ group is $$\beta_0 + \beta_1$$. Thus, $$\beta_1$$ is simply the difference between the two group means, i.e. $$\hat{\beta}_1 = \bar{z} - \bar{w}$$, and testing whether the two population means are equal is therefore the same as testing whether the treatment/group coefficient is zero, i.e. $$H_0: \beta_1 = 0$$.
+The first $$m$$ rows correspond to the $$z$$ group, and the last $$n$$ rows correspond to the $$w$$ group. Under this parameterization, the fitted value for the $$w$$ group is $$\beta_0$$, while the fitted value for the $$z$$ group is $$\beta_0 + \beta_1$$. Thus, $$\beta_1$$ is the difference between the two group means, i.e. $$\hat{\beta}_1 = \bar{z} - \bar{w}$$, and testing whether the two population means are equal is the same as testing whether the treatment/group coefficient is zero, i.e. $$H_0: \beta_1 = 0$$.
 
 The OLS $$t$$-statistic for $$\hat{\beta}_1$$ is
 
 $$
-t_{\text{OLS}}
-=
-\frac{\hat{\beta}_1 - 0}
-{\operatorname{SE}(\hat{\beta}_1)}.
+t_{\text{OLS}} = \frac{\hat{\beta}_1 - 0}{\operatorname{SE}(\hat{\beta}_1)}.
 $$
 
 Under the homoskedastic normal linear model, the covariance matrix of the OLS estimator is
@@ -1268,15 +1247,15 @@ Suppose there are $$J$$ treatment levels. Let $$\mathcal{T}_j$$ be the set of un
 
 $$\bar{y}_j = \frac{1}{n_j} \sum_{i\in \mathcal{T}_j} y_i$$
 
-If we regress $$Y$$ on treatment-level indicators without an intercept, the design matrix has one column per group. The unrestricted regression is
+If we regress $$Y$$ on treatment-level indicators without an intercept, the design matrix has one column per group, giving us
 
 $$Y_i = \beta_1 \mathbf{1}\{i \in \mathcal{T}_1\} + \beta_2 \mathbf{1}\{i \in \mathcal{T}_2\} + \cdots + \beta_J \mathbf{1}\{i \in \mathcal{T}_J\} + \varepsilon_i$$
 
-and the fitted value for each unit in group $$j$$ obtained from OLS is simply $$\hat{y}_i = \bar{y}_j$$.
+with the fitted value for each unit in group $$j$$ obtained from OLS being $$\hat{y}_i = \bar{y}_j$$.
 
 <img src="/assets/article_images/2026-06-08-images/anova_group_means_regression.png" alt="ANOVA shown as regression on treatment group indicators, with group mean fitted values and the grand mean null model">
 
-So the unrestricted model fits one mean per group; the restricted model under the null hypothesis $$H_0: \beta_1 = \cdots = \beta_J$$ forces all groups to share the same fitted value; in regression form, this is just the intercept-only model
+So the no-intercept model fits one mean per group while the restricted model under the null hypothesis $$H_0: \beta_1 = \cdots = \beta_J$$ forces all groups to share the same fitted value; in regression form, this is just the intercept-only model
 
 $$Y_i = \beta_0 + \varepsilon_i$$
 
@@ -1450,7 +1429,7 @@ $$
 (\hat{\beta}_2+\hat{\beta}_3)A_i.
 $$
 
-Now treatment changes both the intercept and the age slope. The treatment coefficient $$\hat{\beta}_1$$ is the intercept shift for treated units, while the interaction coefficient $$\hat{\beta}_3$$ is the slope shift for treated units. In other words, the interaction term expands the column space of $$X$$ so that OLS can project $$\boldsymbol{Y}$$ onto a richer space, fitting one line for controls and a different line for treated units.
+Now treatment changes both the intercept and the age slope. The treatment coefficient $$\hat{\beta}_1$$ is the intercept shift for treated units, while the interaction coefficient $$\hat{\beta}_3$$ is the slope shift for treated units. In other words, the interaction term allows OLS to fit one line for controls and a different line for treated units.
 
 In causal inference, interaction terms can be used to analyze heterogeneous treatment effects (as we can kind of see in the LaLonde example). Importantly, interaction terms also form the backbone for **difference-in-differences** (DiD) analyses. If a policy, say a minimum wage increase, is passed in one state but not another, we can compare how the unemployment rate changed in the treated state before versus after the policy *relative to how it changed in the control state* over the same period. Under the parallel trends assumption, this lets us estimate the effect of the policy relative to the counterfactual trend the treated group would have followed absent treatment.
 
@@ -1462,7 +1441,7 @@ Here, $$\text{Treated}_i$$ indicates whether unit $$i$$ belongs to the treatment
 
 <img src="/assets/article_images/2026-06-08-images/did_example.jpg" alt="Comparison of LaLonde regressions with and without a treatment-by-age interaction term">
 
-One subtlety, returning to the LaLonde treatment-by-age specification, is that once we include an interaction term, the “main effect” $$\hat{\beta}_1$$ is no longer the treatment-control difference at every age. In the model
+One subtlety, returning to the LaLonde treatment-by-age specification, is that once we include an interaction term, the "main effect" $$\hat{\beta}_1$$ is no longer the treatment-control difference at every age. In the model
 
 $$
 \beta_0
@@ -1496,7 +1475,7 @@ and
 
 $$Y_i = \beta_0 + \beta_1 \log(X_i) + \epsilon_i$$
 
-to handle nonlinearity in the covariates.
+to handle nonlinearity in the covariates. (Note that $$\log(\cdot)$$ here refers to the natural logarithm and not the base-10 logarithm.)
 
 <img src="/assets/article_images/2026-06-08-images/linear_models_log_transformations.png" alt="Side-by-side plot showing exponential and logarithmic relationships that become easier to model after log transformations">
 
@@ -1542,7 +1521,7 @@ However, it's important to be cognizant that this changes the interpretation of 
 
 I use logarithmic transformations as my motivating example because of their convenient interpretations, as well as their connection to Poisson regression which I'll cover in the GLMs section, but in principle, any functional transformation of $$X$$ or $$Y$$ can work. In the causal inference context, as long as the choice of transformation can be correctly interpreted and justified as part of the causal DGP, the transformation is fair game; in many purely predictive machine learning contexts, the interpretation may not really matter at all as long as out-of-sample fit improves.
 
-Based on the <a href="https://stats.stackexchange.com/questions/199256/how-to-interpret-regression-equations-with-logarithms-based-on-log-difference-b"> linear-log interpretation table</a> from what I believe is the Stock and Watson econometrics textbook, I've come up with my own "extended table" on how to interpret OLS coefficients across various scenarios covered in this entire section
+Based on the <a href="https://stats.stackexchange.com/questions/199256/how-to-interpret-regression-equations-with-logarithms-based-on-log-difference-b"> linear-log interpretation table</a> from what I believe is the Stock and Watson econometrics textbook, I've enlisted the help of ChatGPT to come up with an "extended table" on how to interpret OLS coefficients across various scenarios covered in this entire section
 
 | Scenario | Regression specification | Coefficient interpretation |
 |---|---|---|
@@ -1559,9 +1538,15 @@ Based on the <a href="https://stats.stackexchange.com/questions/199256/how-to-in
 | **Linear-log regression** | $$Y_i = \beta_0 + \beta_1 \log(X_i) + \epsilon_i$$ | - $$\hat{\beta}_1$$ is the expected unit change in $$Y$$ associated with a one-unit increase in $$\log(X)$$.<br>- A 1% increase in $$X$$ is associated with an approximate $$\hat{\beta}_1/100$$ unit change in $$Y$$.<br>- More generally, a $$c\%$$ increase in $$X$$ is associated with a change of $$\hat{\beta}_1 \log(1+c/100)$$ units in $$Y$$. |
 | **Log-log regression** | $$\log(Y_i) = \beta_0 + \beta_1 \log(X_i) + \epsilon_i$$ | - $$\hat{\beta}_1$$ is an elasticity.<br>- A 1% increase in $$X$$ is associated with an approximate $$\hat{\beta}_1\%$$ change in $$Y$$.<br>- More generally, a $$c\%$$ increase in $$X$$ is associated with an approximate $$\hat{\beta}_1 \cdot c\%$$ change in $$Y$$.<br>- The exact percent change is $$100\left[\left(1+c/100\right)^{\hat{\beta}_1}-1\right]\%$$. |
 
-## Part 3: Controls, Residualization (FWL), and Omitted Variable Bias
+## Part 3: Regression Adjustment, Residualization (FWL), and Omitted Variable Bias
 
-Coming soon!
+Often, "control for" and "adjust for" are used interchangeably to describe the concept of "holding some variable fixed." However, there are some subtle differences between the two, even if the process for doing both of them in a regression context is identical.
+
+"Controlling" for something usually implies some form of *design-based* procedure for removing the influence of some variable on your target outcome, such as random assignment to (not) take a certain medical intervention. "Adjusting" for something, on the other hand, usually refers to a post-hoc analytical method of removing the influence of potential background confounders. Additionally, saying you're "controlling" for something when you're actually just "adjusting" for it, especially in a regression context, <a href="https://statmodeling.stat.columbia.edu/2019/01/25/regression-matching-weighting-whatever-dont-say-control-say-adjust/">implies the procedure is doing something stronger than it actually does</a>, as shared on Andrew Gelman's blog; namely, for a series of adjusted covariates to actually be proper "controls" for all potential confounders in a causal sense, we would have to assume ignorability, which is in practice far too strong an assumption especially in an observational context. The terms are often used interchangeably because (1) adjusting for certain variables also technically "removes their influence on the target outcome," (2) are done essentially identically via adding covariates to the RHS of the regression, and (3) saying "control for" is a more natural way for most people to say "holding other factors constant." This all being said, I may still slip up and say "control" when I mean "adjust" (and may have done so in the past), but to be really particular about it, we really should be calling this procedure "regression adjustment."
+
+With that spiel out of the way, what is regression adjustment?
+
+
 
 ## Part 4: Inference for OLS
 

@@ -6,6 +6,8 @@ date:   2026-09-28 00:00:00 -0500
 categories: jekyll update
 ---
 
+*Some proof formatting and minor copyediting comes courtesy of ChatGPT. Prose is my own.*
+
 **Table of contents:**
 [Sampling and IPW](#sampling-and-ipw) | [IPW with Weighted Least Squares](#ipw-with-weighted-least-squares) | [A Quick Simulation](#a-quick-simulation) | [Closing](#closing)
 
@@ -69,7 +71,7 @@ $$
 E\left(\sum_{i=1}^N \frac{I_i}{\pi_i} x_i x_i^{\mathrm{T}} \,\middle|\, X_N, Y_N\right) = \sum_{i=1}^N x_i x_i^{\mathrm{T}}, \qquad E\left(\sum_{i=1}^N \frac{I_i}{\pi_i} x_i y_i \,\middle|\, X_N, Y_N\right) = \sum_{i=1}^N x_i y_i.
 $$
 
-Note that this construction uses the same inverse-probability weights as the HT estimator, but interestingly, the Hájek estimator would recover the same WLS estimate for $$\hat\beta_{1/\pi}$$. Unlike in the population-mean problem from earlier, rescaling all the weights $$\frac{1}{\pi_i}$$ by a common factor like $$\left(\frac{1}{N}\sum_{j \in S} \pi_j^{-1}\right)^{-1}$$ cancels from both sides of the WLS normal equations. (I've attached a small proof below if you are interested.)
+Note that this construction uses the same inverse-probability weights as the HT estimator, but interestingly, the Hájek estimator would recover the same WLS estimate for $$\hat\beta_{1/\pi}$$. Unlike in the population-mean problem from earlier, rescaling all the weights $$\frac{1}{\pi_i}$$ by a common factor like $$\left(\frac{1}{N}\sum_{j \in S} \pi_j^{-1}\right)^{-1}$$ cancels from both sides of the WLS normal equations. (I've attached a small proof below if you are interested, courtesy of ChatGPT...the logic is fairly simple/standard.)
 
 <details>
 <summary><b>View Proof</b></summary>
@@ -128,7 +130,7 @@ $$
 
 Therefore, Hájek-normalizing the inverse-probability weights produces exactly the same WLS coefficient estimate as using the original inverse-probability weights.</details>
 
-Now, for WLS, while the estimated coefficients are generally consistent under standard regularity conditions for the population regression coefficients (but not unbiased in finite samples), the *standard errors* that come out of a default WLS routine are wrong. Default WLS assumes the weights are *precision* weights, i.e. that $$\text{Var}(\varepsilon_i) = \sigma^2 / w_i$$, but our weights $$w_i = \frac{1}{\pi_i}$$ are *sampling* weights, so a non-incident receiving weight 100 doesn't have an error variance 100 times smaller than an incident receiving weight 1.
+Now, for WLS, while the estimated coefficients are generally consistent, the *standard errors* that come out of a default WLS routine would be wrong in this case. Default WLS assumes the weights are *precision* weights, i.e. that $$\text{Var}(\varepsilon_i) = \sigma^2 / w_i$$, but our weights $$w_i = \frac{1}{\pi_i}$$ are *sampling* weights, so a non-incident receiving weight 100 doesn't have an error variance 100 times smaller than an incident receiving weight 1.
 
 One option is to treat this as a weighted estimating-equation problem and use heteroskedasticity-robust Eicker-Huber-White standard errors, rather than the default WLS covariance estimator:
 
@@ -138,9 +140,7 @@ $$
 
 where $$w_i = \pi_i^{-1}$$ and $$\hat\varepsilon_i = y_i - x_i^{\mathrm{T}}\hat\beta_{1/\pi}$$.[^5]
 
-This sandwich estimator treats the sampled rows as independent observations and gives us model-robust inference for the weighted estimating equation rather than relying on the precision-weight interpretation of WLS. If the same individual shows up in multiple rows, we'd instead want to cluster the sandwich estimator at the individual level.
-
-One more caveat: because we actually know the sampling design, we can go a step further and use a design-based survey variance estimator that explicitly accounts for how observations entered the sample. In our setup, incidents are certainty units with $$\pi_i=1$$ while non-incidents are sampled with $$\pi_i=0.01$$. A proper survey variance estimator can incorporate that structure, along with features like sampling without replacement, stratification, or clustering. The generic robust sandwich estimator above doesn't automatically incorporate all of those design features, so it shouldn't be interpreted as identical to the fully design-based variance estimator. But the setting I described with simple independent downsampling is very simple, and the robust sandwich estimator is a convenient way to get model-robust inference for the weighted regression that doesn't mistakenly interpret sampling weights as precision weights.
+Unlike WLS, using the sandwich covariance estimator treats sampled rows as independent observations (and if the same individual shows up in multiple rows, we'd instead want to cluster the sandwich estimator at the individual level). One more caveat worth mentioning is that because we actually know the sampling design, we could opt for a design-based survey variance estimator that explicitly accounts for how observations entered the sample, but the setting I described with independent downsampling and known inclusion probabilities is simple enough on its own.
 
 ## A Quick Simulation
 

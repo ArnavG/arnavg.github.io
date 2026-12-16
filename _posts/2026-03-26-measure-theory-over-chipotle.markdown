@@ -6,6 +6,8 @@ date:   2026-03-26 00:00:00 -0500
 categories: jekyll update
 ---
 
+*Some mathematical notation and minor copyediting comes courtesy of ChatGPT, mainly to ensure technical accuracy. Prose is my own.*
+
 **Table of contents:**
 [Measurable Spaces and Probability](#measurable-spaces-and-probability) | [Discrete and Continuous Distributions](#discrete-and-continuous-distributions) | [Lebesgue Measure 0 Does Not Imply "Impossible"](#lebesgue-measure-0-does-not-imply-impossible) | [So why is the probability of a single event on a continuous distribution 0 but still possible? (I didn't read the post)](#so-why-is-the-probability-of-a-single-event-on-a-continuous-distribution-0-but-still-possible-i-didnt-read-the-post) | [Addendum: Is Measure Theory Actually Useful?](#addendum-is-measure-theory-actually-useful)
 
@@ -52,7 +54,7 @@ This is all to say that the $$\sigma$$-algebra is a construct that allows us to 
 
 $$\mathcal{F} = \{\emptyset, \{H\}, \{T\}, \Omega\}$$
 
-So far, the notion of any of these events having a probability has not come into play just yet, but we can begin formalizing ideas that build toward it. A probability model is not just a set of outcomes $$\Omega$$, but a pair $$(\Omega,\mathcal F)$$, called a measurable space, which tells us which subsets of the sample space we are allowed to treat as events.
+So far, the notion of any of these events having a probability has not come into play just yet, but we can begin formalizing ideas that build toward it. A probability model, strictly speaking, is a *pair* $$(\Omega,\mathcal F)$$, called a measurable space, over a set of outcomes $$ \Omega$$ which dictate the subsets of the sample space we are allowed to treat as events.
 
 We can now define a notion of "**measure**," which gives us an idea of the "size" of subsets in the sample space. Formally, for a measurable space $$(\Omega,\mathcal F)$$, a measure is a function $$\nu:\mathcal F \mapsto [0,\infty]$$ that assigns to each event $$A\in\mathcal F$$ a nonnegative extended real number $$\nu(A)$$. A measure must satisfy the following three properties:
 
@@ -93,7 +95,7 @@ $$
 P(\emptyset)=0, P(\{H\})=\frac{1}{2}, P(\{T\})=\frac{1}{2}, P(\Omega) = 1
 $$
 
-This is the basic idea behind discrete distributions more generally: probabilities are assigned by placing mass on individual outcomes and summing over them. The fair coin illustrates the case of a Bernoulli(0.5) random variable, but more generally, this discrete framework extends to other random variables like the Binomial and Poisson, whose probability distributions are defined on countable sample spaces and can be viewed as assigning weights relative to counting measure.
+This is the basic idea behind discrete distributions more generally: probabilities are assigned by placing mass on individual outcomes and summing over them. The fair coin illustrates the case of a Bernoulli(0.5) random variable, but more generally, this framework extends to other discrete random variables like Binomial and Poisson distributions; since the support of these distributions are just the integers, which are countably infinite, we know these distributions are defined on countable spaces and can be viewed as assigning weights relative to the counting measure.
 
 For continuous distributions, however, such as our motivating example of height from the intro, counting no longer makes sense. If our sample space is the real line, or some interval of it, then even a tiny interval contains infinitely many points.
 
@@ -159,15 +161,15 @@ $$
 [0,1]=\bigcup_{x\in[0,1]}\{x\}
 $$
 
-Measure theory does NOT require probability to be additive over uncountably many sets. In other words, the countable additivity rule only applies when the collection of disjoint sets is, well, countable. You are not allowed to extend that rule to an uncountable family of singleton sets and conclude that the probability of an interval must be the "sum" of uncountably many zeroes. (What you *can* do is define countable additivity over countable collections of pairwise disjoint measurable sets, which is exactly the setting in which Lebesgue measure satisfies additivity.) We simply do not define probability that way in measure theory.
+Measure theory does NOT require probability to be additive over uncountably many sets. If the collection of disjoint sets isn't, well, *countable*, then we can't apply the countable additivity rule. A bunch of singleton sets is an uncountable construct, and collecting these singleton sets does not mean we arrive at a notion of probability because we've constructed an "interval" of uncountably many zeroes. What you *can* do is define countable additivity over *countable* collections of pairwise disjoint measurable sets – like a continuous interval – which gives us the setting where the Lebesgue measure satisfies the additivity rule.
 
-Crucially, this does NOT mean that sets themselves must be countable in order to have a well-defined probability. The interval $$[0,1]$$ is uncountable, but that is not a problem, because measure is not defined by summing over individual points. Instead, we assign probability directly to sets like intervals (via length, in the case of Lebesgue measure), and only use additivity when combining countably many disjoint pieces. The mistake is trying to treat an interval as if it were just a sequence of points when it isn’t.
+Crucially, this does NOT mean that sets themselves must be countable in order to have a well-defined probability. The interval $$[0,1]$$ is uncountable in the sense that there's no notion of "counting" how many points lie in that sequence of numbers, but measure is not defined by summing over those individual points anyway. So additivity is only invoked when we combine countably many disjoint pieces, thereby allowing us to assign probability to *sets*; in the case of the Lebesgue measure, this would be via length over an interval.
 
 <div style="text-align: center; padding: 25px">
 <img src="/assets/article_images/2026-03-26-images/countable_additivity.png" alt="Countable Additivity" title="Countable Additivity" width="800">
 </div>
 
-So there is no contradiction. Every individual point can have probability 0, while an interval containing uncountably many such points can still have positive probability. Probability 👏 0 👏 does 👏 not 👏 mean 👏 impossibility 👏; it means that single points are too small, in the measure-theoretic sense, to carry positive mass on their own.
+So there is no contradiction. Every individual point can have probability 0, while an interval containing uncountably many such points can still have positive probability. Probability 👏 0 👏 does 👏 not 👏 mean 👏 impossibility 👏; it means that single points, measure theoretically speaking, are too small to carry positive mass on their own.
 
 This is why in formal probability-speak, we don't use the term "impossible" to describe events with probability 0. An outcome with probability 0 can still be a member of the sample space and therefore "possible," but it is so small relative to the continuum of real numbers it lives on that it has a probability of 0. We would describe such an event as occurring **"almost never,"** while an event that happens with probability 1 happens <a href="https://en.wikipedia.org/wiki/Almost_surely">**"almost surely."**</a>
 
@@ -196,7 +198,7 @@ Well, depends on what you mean by "useful."
 
 Useful for industry where you might just need to build models, run experiments, ship pipelines, tune XGBoost, or train a transformer? Then, almost surely no.
 
-But that should kind of be expected. The point of measure theory (or real analysis more generally) is not to be practically useful in day-to-day industry routines. It's to give the foundational language and machinery to handle limits, convergence, integration, conditioning, and probability on complicated spaces. The reason we don't have to think about whether the Central Limit Theorem is true or not every time we do a bootstrap, the reason we don't have to think about p-values every time we conduct inference, the reason we don't have to worry about whether a probability density actually defines a valid probability distribution every time we write down a continuous model, is because measure theory gives rigorous, theoretical justification for all of them.
+But that should kind of be expected. The point of measure theory (or real analysis more generally) is to give us the language to take things like convergence, conditioning, and integration essentially for granted, not to be practically useful in day-to-day industry routines. The reason we don't have to think about whether the Central Limit Theorem is true or not every time we do a bootstrap, the reason we don't have to think about p-values every time we conduct inference, the reason we don't have to worry about whether a probability density actually defines a valid probability distribution every time we write down a continuous model, is because measure theory gives rigorous, theoretical justification for all of them.
 
 That's not necessarily interesting (or important, frankly) if you're a practitioner, but for people interested in research or academia, these kinds of theoretical frameworks are definitely worth mastering. To be honest, I don't even have a very deep understanding of measure theory beyond the basics, and I'm also an industry practitioner at the end of the day, so it's not like understanding measure theory was ever going to be important for my job function; yet, I still felt...enriched? knowing how probability is actually constructed even at a very basic level. My friend Aathreya from Berkeley has a <a href="https://www.ocf.berkeley.edu/~aathreyak/orange-juice/thoughts/sketches/it-turns-out-measure-theory-actually-is-necessary/">blogpost of his own</a> explaining why measure theory is necessary, but it also takes a more theoretical lens.
 
@@ -205,5 +207,5 @@ At the end of the day, I can at least attest that measure theory is useful for t
 ---
 #### Footnotes
 [^1]: <small>Incidentally, this friend is approximately the average male height in the US and is also a former Division 1 basketball player. (I'm of the opinion his <a href="https://queensathletics.com/sports/mens-basketball/roster/aneek-patil/11736">listed height</a> bumps him up an inch or two.) </small>
-[^2]: <small>I’m going to take this basic construction of Lebesgue measure for granted going forward, but if you want the formal derivation, you can check out <a href="https://e.math.cornell.edu/people/belk/measuretheory/LebesgueMeasure.pdf">this set of notes</a>. Roughly speaking, Lebesgue measure is constructed by first defining the *outer measure* of a set as the infimum of the total lengths of countable interval covers, and then restricting to the sets for which this notion of size behaves additively. For example, the interval $$[0,1]$$ can be covered by intervals like $$(-\varepsilon,1+\varepsilon)$$ for any $$\varepsilon > 0$$, whose lengths are $$1+2\varepsilon$$. Taking the infimum over all such covers gives Lebesgue measure $$1$$.</small>
+[^2]: <small>I’m going to take this basic construction of Lebesgue measure for granted going forward, but if you want the formal derivation, you can check out <a href="https://e.math.cornell.edu/people/belk/measuretheory/LebesgueMeasure.pdf">this set of notes</a>.</small>
 [^3]: <small>As I've learned, the Radon-Nikodym theorem comes up a lot in theoretical RL settings, particularly for its role in information theory and bandit algorithms, which you can read about <a href="https://tor-lattimore.com/downloads/book/book.pdf">in this textbook</a>. (I should probably mention I don't even like this textbook very much, but if I had to suffer through it, so do you.)</small>
