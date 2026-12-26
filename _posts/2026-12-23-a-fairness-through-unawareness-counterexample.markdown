@@ -1,7 +1,7 @@
 ---
 layout: post
 title:  "A Fairness Through Unawareness Counterexample"
-subtitle: "Removing features does not make your model more fair"
+subtitle: "The case for training on sensitive attributes"
 date:   2026-12-23 00:00:00 -0500
 categories: jekyll update
 ---
