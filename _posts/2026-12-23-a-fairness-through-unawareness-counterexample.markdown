@@ -283,6 +283,8 @@ In some situations, it might be a worthwhile argument to say that if base rates 
 
 But this is also fairly unsatisfying. Is it really just impossible to make a model "blind" to sensitive attributes if they are correlated with other features?
 
+This has sparked some interest in debiasing methods among ML fairness researchers. One very simple idea is that we don't actually have to omit the sensitive attribute from the feature space at all. We can train the model including this sensitive attribute, and then when we make downstream predictions, we can *marginalize*, or take a weighted average, over the sensitive attribute.
+
 In our Reds and Blues admissions example, we can retain our original model that explicitly takes color into consideration. However, when we evaluate an applicant under this model, rather than imputing either $$1$$ if they are Red or $$0$$ if they are blue, we impute a value of $$0.5$$ for everyone. Since we explicitly included color during the model training stage, the other coefficients *do not* "soak up" information contained by an applicant's color, as they did in the FtU model. Because of this setup, we allow the model to *learn* from color, but do not let color affect how applicants are ranked.
 
 <details>
